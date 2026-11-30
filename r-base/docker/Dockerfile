@@ -48,10 +48,13 @@ RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2
 # Install runtime libraries that R packages need to load
 # libxml2-dev includes the runtime library, but we ensure it's present
 # libicu-dev provides the ICU libraries needed by stringi
-# Reinstall xml2, XML, and stringi from source to compile against current system libraries
-RUN Rscript -e "install.packages('xml2', type = 'source', repos = 'https://cloud.r-project.org')" \
-    && Rscript -e "install.packages('XML', type = 'source', repos = 'https://cloud.r-project.org')" \
-    && Rscript -e "install.packages('stringi', type = 'source', repos = 'https://cloud.r-project.org')" 
+# Remove pre-installed sf and terra from base image, then reinstall from source
+# to compile against current system libraries
+RUN rm -rf $R_LIB/sf $R_LIB/terra \
+    && Rscript -e "install.packages('xml2', lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" \
+    && Rscript -e "install.packages('XML', lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" \
+    && Rscript -e "install.packages('stringi', lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" \
+    && Rscript -e "install.packages(c('terra', 'sf'), lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" 
 
 USER ${NB_USER}
 
@@ -70,7 +73,7 @@ RUN R_HOME=$(R RHOME) && \
 SHELL ["/bin/bash", "-c"]
 ADD . /
 RUN ["chmod", "+x", "/r-base/scripts/install_cran_packages_r.sh"]
-# Install R packages using SYSTEM R
+# Install R packages using SYSTEM R 
 RUN export PATH=/usr/local/bin:/usr/bin:/bin:$PATH && \
     /r-base/scripts/install_cran_packages_r.sh
 

@@ -7,11 +7,6 @@ export DEBIAN_FRONTEND=noninteractive
 ## build ARGs
 R_LIB=${R_LIB:-/usr/local/lib/R/site-library}
 
-# First install packages with C++ dependencies from source to match system libraries
-# This ensures terra, sf, etc. are built against the system GDAL/GEOS/PROJ (other binaries built with GDAL 3.4)
-echo "Installing spatial packages from source (this may take a while)..."
-Rscript -e "install.packages(c('terra', 'sf'), lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')"
-
 # Install CRAN packages using pak (much faster with pre-built binaries)
 # pak automatically handles parallel downloads and dependency resolution
 echo "Installing remaining packages..."
