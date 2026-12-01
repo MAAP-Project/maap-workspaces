@@ -4,9 +4,6 @@ name: Manual Build and Push
 # Perfect for testing or building specific versions
 
 on:
-  push:
-    branches:
-      - ci-cd-build-images  # TEMPORARY: Remove after previewing
   workflow_dispatch:
     inputs:
       image:
