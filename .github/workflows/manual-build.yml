@@ -18,7 +18,7 @@ on:
           - tensorflow2
           - pytorch
       tag:
-        description: 'Tag for the image (e.g., v6.2.0-test, latest)'
+        description: 'Tag for the image (e.g., v6.2.0-test, etc)'
         required: true
         default: 'test'
 
