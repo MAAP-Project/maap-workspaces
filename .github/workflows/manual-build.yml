@@ -1,0 +1,73 @@
+name: Manual Build and Push
+
+# This workflow allows you to manually trigger builds with custom tags
+# Perfect for testing or building specific versions
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'Which image to build'
+        required: true
+        type: choice
+        options:
+          - r-base
+          - r
+          - pangeo
+          - isce3
+          - tensorflow2
+          - pytorch
+      tag:
+        description: 'Tag for the image (e.g., v6.2.0-test, latest)'
+        required: true
+        default: 'test'
+
+env:
+  REGISTRY: ${{ secrets.REGISTRY_URL }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ secrets.REGISTRY_URL }}
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+
+      - name: Set full image name
+        id: image-name
+        run: |
+          if [ "${{ github.event.inputs.image }}" = "r-base" ]; then
+            echo "FULL_IMAGE=${{ secrets.REGISTRY_URL }}/root/maap-workspaces/2i2c/r-base:${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "FULL_IMAGE=${{ secrets.REGISTRY_URL }}/root/maap-workspaces/${{ github.event.inputs.image }}:${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push ${{ github.event.inputs.image }}
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./${{ github.event.inputs.image }}/docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image-name.outputs.FULL_IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            IMAGE_REF=${{ steps.image-name.outputs.FULL_IMAGE }}
+
+      - name: Image built successfully
+        run: |
+          echo "✅ Image built and pushed:"
+          echo "${{ steps.image-name.outputs.FULL_IMAGE }}"
