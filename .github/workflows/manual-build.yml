@@ -21,6 +21,11 @@ on:
         description: 'Tag for the image (e.g., v6.2.0-test, etc)'
         required: true
         default: 'test'
+      use_cache:
+        description: 'Use Docker layer caching (faster builds, may use stale layers)'
+        required: false
+        type: boolean
+        default: false
 
 env:
   REGISTRY_URL: mas.uat.maap-project.org
@@ -59,7 +64,9 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ steps.image-name.outputs.FULL_IMAGE }}
-          no-cache: true 
+          no-cache: ${{ github.event.inputs.use_cache != 'true' }}
+          cache-from: ${{ github.event.inputs.use_cache == 'true' && 'type=gha' || '' }}
+          cache-to: ${{ github.event.inputs.use_cache == 'true' && 'type=gha,mode=max' || '' }}
           build-args: |
             IMAGE_REF=${{ steps.image-name.outputs.FULL_IMAGE }}
 
