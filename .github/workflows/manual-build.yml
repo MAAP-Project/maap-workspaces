@@ -56,7 +56,8 @@ jobs:
           echo "FULL_IMAGE=${{ env.REGISTRY_URL }}/root/maap-workspaces/2i2c/${{ github.event.inputs.image }}:${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
           echo "Building and pushing: ${{ env.REGISTRY_URL }}/root/maap-workspaces/2i2c/${{ github.event.inputs.image }}:${{ github.event.inputs.tag }}"
 
-      - name: Build and push ${{ github.event.inputs.image }}
+      - name: Build and push ${{ github.event.inputs.image }} (no cache)
+        if: ${{ github.event.inputs.use_cache != 'true' }}
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -64,9 +65,21 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ steps.image-name.outputs.FULL_IMAGE }}
-          no-cache: ${{ github.event.inputs.use_cache != 'true' }}
-          cache-from: ${{ github.event.inputs.use_cache == 'true' && 'type=gha' || '' }}
-          cache-to: ${{ github.event.inputs.use_cache == 'true' && 'type=gha,mode=max' || '' }}
+          no-cache: true
+          build-args: |
+            IMAGE_REF=${{ steps.image-name.outputs.FULL_IMAGE }}
+
+      - name: Build and push ${{ github.event.inputs.image }} (with cache)
+        if: ${{ github.event.inputs.use_cache == 'true' }}
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./${{ github.event.inputs.image }}/docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image-name.outputs.FULL_IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           build-args: |
             IMAGE_REF=${{ steps.image-name.outputs.FULL_IMAGE }}
 
