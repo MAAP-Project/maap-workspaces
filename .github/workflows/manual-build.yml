@@ -59,8 +59,7 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: ${{ steps.image-name.outputs.FULL_IMAGE }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          no-cache: true 
           build-args: |
             IMAGE_REF=${{ steps.image-name.outputs.FULL_IMAGE }}
 
