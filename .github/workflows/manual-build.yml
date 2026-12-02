@@ -48,11 +48,7 @@ jobs:
       - name: Set full image name
         id: image-name
         run: |
-          if [ "${{ github.event.inputs.image }}" = "r-base" ]; then
-            echo "FULL_IMAGE=${{ secrets.REGISTRY_URL }}/root/maap-workspaces/2i2c/r-base:${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
-          else
-            echo "FULL_IMAGE=${{ secrets.REGISTRY_URL }}/root/maap-workspaces/${{ github.event.inputs.image }}:${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
-          fi
+          echo "FULL_IMAGE=${{ secrets.REGISTRY_URL }}/root/maap-workspaces/2i2c/${{ github.event.inputs.image }}:${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
 
       - name: Build and push ${{ github.event.inputs.image }}
         uses: docker/build-push-action@v5
