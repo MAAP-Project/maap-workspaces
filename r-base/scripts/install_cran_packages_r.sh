@@ -9,35 +9,36 @@ R_LIB=${R_LIB:-/usr/local/lib/R/site-library}
 
 # Install CRAN packages using pak (much faster with pre-built binaries)
 # pak automatically handles parallel downloads and dependency resolution
+echo "Installing remaining packages..."
 Rscript -e "pak::pak(c(
-  'tidyterra',
   'BIOMASS',
-  'nlraa',
-  'geojsonio',
-  'partykit',
-  'randomForest',
-  'RCSF',
-  'RPostgreSQL',
   'car',
   'chron',
   'egg',
+  'geojsonio',
   'ggpubr',
   'ggtext',
   'gsubfn',
   'microbenchmark',
   'minpack.lm',
+  'nlraa',
+  'partykit',
   'patchwork',
   'paws',
   'pool',
   'proto',
   'protolite',
+  'randomForest',
+  'RCSF',
   'rgee',
   'rlist',
   'rockchalk',
   'RODBC',
+  'RPostgreSQL',
   'RStoolbox',
   'snow',
-  'sqldf'
+  'sqldf',
+  'tidyterra'
 ), lib = '$R_LIB', ask = FALSE)"
 
 # Install lasR from r-universe (pak supports alternative repos)
