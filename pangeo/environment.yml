@@ -7,4 +7,5 @@ dependencies:
   - pip=26.2.2
   - pip:
     # MAAP extensions are installed from ../maap-extensions-versions.txt
+    - panel>=1.9.6
     - rio-tiler==9.4.13
