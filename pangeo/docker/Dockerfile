@@ -4,6 +4,7 @@ ENV TZ=US/Pacific
 ARG DEBIAN_FRONTEND=noninteractive
 
 USER ${NB_USER}
+RUN conda init
 
 # Install additional packages from environment.yml
 COPY pangeo/environment.yml /tmp
@@ -15,8 +16,6 @@ RUN conda env update -n ${CONDA_ENV} -f "/tmp/environment.yml" \
 # Install shared MAAP extensions
 COPY maap-extensions-versions.txt /tmp/
 RUN ${CONDA_DIR}/envs/${CONDA_ENV}/bin/pip install -r /tmp/maap-extensions-versions.txt
-
-RUN conda init
 
 USER root
 COPY pangeo/scripts/init-user.sh /usr/local/bin/init-user.sh
