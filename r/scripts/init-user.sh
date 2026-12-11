@@ -30,15 +30,9 @@ done
 # File ends with a newline 
 echo "" >> "$R_SITE_ENV"
 
-# Needed to run awsv2 and aws 
-#TODO graceal evaluate if this is still needed 
-awscliv2 --install
-CONDA_BIN=$(dirname $(which python))
-ln -sf $(which awsv2) "$CONDA_BIN/aws"
-
 # Now set up rclone
 REGION="${AWS_DEFAULT_REGION:-us-west-2}"
 rclone config create maap-s3 s3 provider=AWS env_auth=true region="$REGION" no_check_bucket true
 
-# Hand control to the base image's /srv/start which handles all initialization
-exec /srv/start "$@"
+# Hand control to the base image's start.sh which handles all initialization
+exec /usr/local/bin/start.sh "$@"

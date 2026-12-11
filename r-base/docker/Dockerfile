@@ -1,83 +1,90 @@
-FROM ghcr.io/nmfs-opensci/container-images/py-rocket-geospatial-2:2026.01.25
+FROM ghcr.io/rocker-org/binder@sha256:cf465bdf5fd487c5686543bbb2eeb4f811502336cc58157a101347d55e98e1f0
 ENV LANG=en_US.UTF-8
 ENV TZ=US/Pacific
+ENV R_LIB=/usr/local/lib/R/site-library
 ARG DEBIAN_FRONTEND=noninteractive
 
 USER root
 
 # Install system R and development libraries
-# R will be completely separate from conda
 RUN apt-get clean && apt-get update && \
     apt-get install -y --no-install-recommends \
-    gdal-bin=3.8.4+dfsg-3ubuntu3 \
-    lbzip2=2.5-2.3 \
-    libfftw3-dev=3.3.10-1ubuntu3 \
-    libgdal-dev=3.8.4+dfsg-3ubuntu3 \
-    libgeos-dev=3.12.1-3build1 \
-    libgl1-mesa-dev=25.0.7-0ubuntu0.24.04.2 \
-    libglu1-mesa-dev=9.0.2-1.1build1 \
-    libhdf4-alt-dev=4.2.16-4build1 \
-    libhdf5-dev=1.10.10+repack-3.1ubuntu4 \
-    libjq-dev=1.7.1-3ubuntu0.24.04.1 \
-    libpq-dev=16.11-0ubuntu0.24.04.1 \
-    libproj-dev=9.4.0-1build2 \
-    libprotobuf-dev=3.21.12-8.2ubuntu0.2 \
-    libnetcdf-dev=1:4.9.2-5ubuntu4 \
-    libsqlite3-dev=3.45.1-1ubuntu2.5 \
-    libssl-dev=3.0.13-0ubuntu3.6 \
-    libudunits2-dev=2.2.28-7build1 \
-    netcdf-bin=1:4.9.2-5ubuntu4 \
-    postgis=3.4.2+dfsg-1ubuntu3 \
-    protobuf-compiler=3.21.12-8.2ubuntu0.2 \
-    sqlite3=3.45.1-1ubuntu2.5 \
-    tk-dev=8.6.14build1 \
-    unixodbc-dev=2.3.12-1ubuntu0.24.04.1 && \
+    gdal-bin \
+    lbzip2 \
+    libfftw3-dev \
+    libgdal-dev \
+    libgeos-dev \
+    libgl1-mesa-dev \
+    libglu1-mesa-dev \
+    libhdf4-dev \
+    libhdf5-dev \
+    libicu-dev \
+    libjq-dev \
+    libpq-dev \
+    libproj-dev \
+    libprotobuf-dev \
+    libnetcdf-dev \
+    libsqlite3-dev \
+    libssl-dev \
+    libudunits2-dev \
+    libxml2-dev \
+    netcdf-bin \
+    postgis \
+    protobuf-compiler \
+    sqlite3 \
+    tk-dev \
+    unixodbc-dev \
+    unzip \
+    curl && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
+# Install AWS CLI v2
+RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" && \
+    unzip awscliv2.zip && \
+    ./aws/install && \
+    rm -rf aws awscliv2.zip
+
+# Install runtime libraries that R packages need to load
+# libxml2-dev includes the runtime library, but we ensure it's present
+# libicu-dev provides the ICU libraries needed by stringi
+# Remove pre-installed sf and terra from base image, then reinstall from source
+# to compile against current system libraries
+RUN rm -rf $R_LIB/sf $R_LIB/terra \
+    && Rscript -e "install.packages('xml2', lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" \
+    && Rscript -e "install.packages('XML', lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" \
+    && Rscript -e "install.packages('stringi', lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" \
+    && Rscript -e "install.packages(c('terra', 'sf'), lib = '$R_LIB', type = 'source', repos = 'https://cloud.r-project.org')" 
+
 USER ${NB_USER}
 
-# Use sharded repodata for faster resolve times 
-RUN conda install --name base 'conda-libmamba-solver>=25.11.0' -y
-RUN conda config --set plugins.use_sharded_repodata true
-
-# Install additional packages from environment.yml
-COPY ./environment.yml /tmp
-RUN conda env update -n ${CONDA_ENV} -f "/tmp/environment.yml" \
-    && find ${CONDA_DIR}/ -follow -type f -name '*.a' -delete \
-    && find ${CONDA_DIR}/ -follow -type f -name '*.js.map' -delete \
-    && ${CONDA_DIR}/bin/conda clean -afy
-
-RUN conda init
+# Install Google Earth Engine Python package for rgee
+RUN pip install --no-cache-dir earthengine-api
 
 USER root
+
+# For VScode extension
+RUN curl -fsSL https://code-server.dev/install.sh | sh
 
 # Set default CRAN mirror to use pre-built binaries from Posit Package Manager
 RUN R_HOME=$(R RHOME) && \
     echo "options(repos = c(CRAN = 'https://packagemanager.posit.co/cran/__linux__/noble/latest'))" >> "$R_HOME/etc/Rprofile.site"
 
-# Install pak for better package management
-RUN Rscript -e "install.packages('pak', repos = sprintf('https://r-lib.github.io/p/pak/devel/%s/%s/%s', .Platform\$pkgType, R.Version()\$os, R.Version()\$arch))"
-
 SHELL ["/bin/bash", "-c"]
 ADD . /
-RUN ["chmod", "+x", "/scripts/install_cran_packages_r.sh"]
-# Install R packages using SYSTEM R (not conda R)
-# Do NOT activate conda environment here
-# Clear conda's compiler paths to force use of system compiler
+RUN ["chmod", "+x", "/r-base/scripts/install_cran_packages_r.sh"]
+# Install R packages using SYSTEM R 
 RUN export PATH=/usr/local/bin:/usr/bin:/bin:$PATH && \
-    /scripts/install_cran_packages_r.sh
+    /r-base/scripts/install_cran_packages_r.sh
 
+# This fix is needed for these issues: https://github.com/MAAP-Project/maap-workspaces/pull/194 https://github.com/MAAP-Project/maap-workspaces/pull/191
 RUN PYTHON_PATH=$(which python) && \
     R_HOME=$(R RHOME) && \
-    CONDA_LIB="${CONDA_DIR}/envs/${CONDA_ENV}/lib" && \
-    echo "# Preload conda OpenSSL libraries to prevent GDAL from loading system OpenSSL" >> "$R_HOME/etc/Rprofile.site" && \
-    echo "Sys.setenv(LD_PRELOAD = '$CONDA_LIB/libcrypto.so.3:$CONDA_LIB/libssl.so.3')" >> "$R_HOME/etc/Rprofile.site" && \
     echo "library(reticulate)" >> "$R_HOME/etc/Rprofile.site" && \
     echo "use_python(\"$PYTHON_PATH\", required = TRUE)" >> "$R_HOME/etc/Rprofile.site" && \
     echo "py_config()" >> "$R_HOME/etc/Rprofile.site"
 
-COPY scripts/init-user.sh /usr/local/bin/init-user.sh
+COPY r-base/scripts/init-user.sh /usr/local/bin/init-user.sh
 RUN chmod +x /usr/local/bin/init-user.sh
 
 USER ${NB_USER}
