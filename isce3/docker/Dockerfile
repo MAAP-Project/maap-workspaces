@@ -1,6 +1,4 @@
-#FROM pangeo/base-notebook:2026.10.21
-#FROM pangeo/pangeo-notebook:2026.10.21
-FROM public.ecr.aws/nasa-veda/pangeo-notebook-veda-image:2026.10.21-v1
+FROM public.ecr.aws/nasa-veda/pangeo-notebook-veda-image:2026.12.03-v1
 ENV LANG=en_US.UTF-8
 ENV TZ=US/Pacific
 ARG DEBIAN_FRONTEND=noninteractive
@@ -13,10 +11,10 @@ RUN mkdir -p /home/jovyan/.cache && chown -R 1000:100 /home/jovyan/.cache
 USER ${NB_USER}
 
 COPY isce3/environment.yml /tmp
-RUN conda env update -n ${CONDA_ENV} -f "/tmp/environment.yml" \
+RUN mamba env update -n ${CONDA_ENV} -f "/tmp/environment.yml" \
     && find /srv/conda/ -follow -type f -name '*.a' -delete \
     && find /srv/conda/ -follow -type f -name '*.js.map' -delete \
-    && /srv/conda/bin/conda clean -afy
+    && /srv/conda/bin/mamba clean -afy
 
 # Install shared MAAP extensions
 COPY maap-extensions-versions.txt /tmp/
