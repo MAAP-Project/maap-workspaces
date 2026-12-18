@@ -12,8 +12,10 @@ RUN apt-get clean && apt-get update && \
     gdal-bin \
     lbzip2 \
     libfftw3-dev \
+    libfreetype6-dev \
     libgdal-dev \
     libgeos-dev \
+    libgeos++-dev \
     libgl1-mesa-dev \
     libglu1-mesa-dev \
     libhdf4-dev \
@@ -28,6 +30,8 @@ RUN apt-get clean && apt-get update && \
     libssl-dev \
     libudunits2-dev \
     libxml2-dev \
+    libxt-dev \
+    libx11-dev \
     netcdf-bin \
     postgis \
     protobuf-compiler \
