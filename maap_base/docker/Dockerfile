@@ -1,4 +1,4 @@
-FROM debian:12
+FROM debian:13
 
 ARG MINIFORGE_VERSION="26.9.4-2"
 RUN apt-get update -y && apt-get install -y vim wget git curl bzip2 && \
