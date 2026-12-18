@@ -1,4 +1,4 @@
-FROM pangeo/base-notebook:2026.01.30
+FROM public.ecr.aws/nasa-veda/pangeo-notebook-veda-image:2026.12.03-v1
 ENV LANG=en_US.UTF-8
 ENV TZ=US/Pacific
 ARG DEBIAN_FRONTEND=noninteractive
@@ -8,17 +8,13 @@ RUN apt-get update -y && apt-get install -y vim wget git && \
     apt-get clean all
 RUN mkdir -p /home/jovyan/.cache && chown -R 1000:100 /home/jovyan/.cache
 
-# Use sharded repodata for faster resolve times 
-RUN conda install --name base 'conda-libmamba-solver>=25.11.0' -y
-RUN conda config --set plugins.use_sharded_repodata true
-
 USER ${NB_USER}
 
 COPY isce3/environment.yml /tmp
-RUN conda env update -n ${CONDA_ENV} -f "/tmp/environment.yml" \
+RUN mamba env update -n ${CONDA_ENV} -f "/tmp/environment.yml" \
     && find /srv/conda/ -follow -type f -name '*.a' -delete \
     && find /srv/conda/ -follow -type f -name '*.js.map' -delete \
-    && /srv/conda/bin/conda clean -afy
+    && /srv/conda/bin/mamba clean -afy
 
 # Install shared MAAP extensions
 COPY maap-extensions-versions.txt /tmp/
