@@ -1,6 +1,6 @@
-FROM debian:11
+FROM debian:12
 
-ARG MINIFORGE_VERSION="26.3.2-3"
+ARG MINIFORGE_VERSION="26.9.4-2"
 RUN apt-get update -y && apt-get install -y vim wget git && \
     apt-get clean all
 
