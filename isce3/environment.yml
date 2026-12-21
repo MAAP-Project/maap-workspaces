@@ -3,6 +3,8 @@ channels:
   - conda-forge
   - nodefaults
 dependencies:
+  - awscli>=2
+  - hdf5>=2
   - isce3=0.25.23=py313h* # Force CPU-only build (excludes CUDA builds)
   - pip=26.3.1
   - pip:
