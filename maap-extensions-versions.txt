@@ -8,7 +8,7 @@
 
 maap-jupyter-server-extension==3.0.1
 git+https://github.com/MAAP-Project/maap-py.git@v5.1.0a5
-git+https://github.com/MAAP-Project/algorithms-jupyter-extension.git@v1.1.0
+maap-algorithms-jupyter-extension==1.1.0
 maap-dps-jupyter-extension==2.2.1
 maap-help-jupyter-extension==2.0.2
 maap-libs-jupyter-extension==1.2.5
