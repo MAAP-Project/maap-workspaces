@@ -66,6 +66,7 @@ jobs:
           push: true
           tags: ${{ steps.image-name.outputs.FULL_IMAGE }}
           no-cache: true
+          provenance: false
           build-args: |
             IMAGE_REF=${{ steps.image-name.outputs.FULL_IMAGE }}
 
@@ -80,6 +81,7 @@ jobs:
           tags: ${{ steps.image-name.outputs.FULL_IMAGE }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          provenance: false
           build-args: |
             IMAGE_REF=${{ steps.image-name.outputs.FULL_IMAGE }}
 
